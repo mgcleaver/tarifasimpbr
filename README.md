@@ -106,8 +106,6 @@ incompatível com seleções e filtros que utilizem os nomes anteriores:
 
 | Nome até 0.8.0 | Nome a partir de 0.9.0 |
 | --- | --- |
-| `data_do_ato_de_inclusao` nas listas e tabelas derivadas | `data_mais_recente_dos_atos` |
-| `data_do_ato` nas buscas | `data_mais_recente_dos_atos` |
 | `descricao_tec` em `ler_anexo(x, "i")` e tarifas | `descricao_ncm` |
 | `descricao` no Anexo II e nas buscas | `descricao_ncm` |
 | `descricao` em `ex_tarifarios()` | `descricao_ex` |
@@ -116,14 +114,12 @@ incompatível com seleções e filtros que utilizem os nomes anteriores:
 | `bit_bk` no Anexo II | `bkbit` |
 | `numero_anexo` e `nome_abreviado_anexo` no catálogo | `anexo` e `nome_anexo`, respectivamente |
 
-Os nomes antigos deixam de ser retornados. `data_mais_recente_dos_atos` é `Date` e contém
-a maior data cronológica da célula, mesmo que a ordem textual seja diferente.
-`datas_dos_atos_texto` é uma coluna adicional que preserva o conteúdo original
-e a apresentação das datas numéricas nos formatos XLSX suportados, como
-`06/11/2026`. Nas buscas, `descricao_ex` fica imediatamente antes de
-`descricao_ncm`; as demais colunas mantêm sua ordem relativa. Se qualquer parte da célula for inválida, a data resumida
-é `NA` e a leitura emite aviso. O resumo da célula não identifica, por si só,
-a data de cada ato citado. Veja as demais mudanças no [NEWS.md](NEWS.md).
+Os nomes antigos da tabela deixam de ser retornados. Nas buscas, `descricao_ex`
+fica imediatamente antes de `descricao_ncm`; as demais colunas mantêm sua ordem
+relativa. A data do ato continua sendo uma única coluna `Date`: `data_do_ato_de_inclusao`
+nas listas e saídas derivadas quando aplicável, e `data_do_ato` nas buscas.
+O Anexo XI usa a mesma regra de leitura de datas do Anexo V.
+Veja as demais mudanças no [NEWS.md](NEWS.md).
 
 `descricao_ex` usa apenas o texto da própria lista nas linhas com Ex.
 Sem Ex ou sem descrição na lista, recebe `NA`, sem usar a descrição do Anexo I.

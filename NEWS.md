@@ -35,33 +35,12 @@
   e `nome_abreviado_anexo`, como nas buscas. Os nomes anteriores deixam de
   ser retornados. Veja o dicionário de colunas para migrar seleções e filtros.
 
-## Mudança incompatível: datas dos atos
+## Datas dos atos
 
-- Renomeia `data_do_ato_de_inclusao` nas listas e tabelas derivadas, e
-  `data_do_ato` em `buscar_ncm()` e `buscar_ato()`, para
-  `data_mais_recente_dos_atos` (classe `Date`). Os nomes antigos deixam de
-  ser retornados: seleções, filtros e demais consumidores devem ser atualizados.
-  O nome da coluna na planilha de entrada permanece aceito.
-- Acrescenta `datas_dos_atos_texto` (texto), preservando o conteúdo original
-  textual, inclusive espaços e separadores. Células numéricas XLSX com data
-  curta passam a mostrar `06/11/2026`, por exemplo, em lugar de `46332`.
-  Consulta os estilos, suporta formatos numéricos de data brasileiros e ISO,
-  e considera a base 1904 quando declarada. O formato interno 14 usa pt-BR.
-  Formatos visuais não suportados preservam o texto bruto com aviso.
-  A validação continua usando o valor bruto separado do texto exibido.
-- Aplica o mesmo par de colunas às listas IV, V, VI, VIII, IX, X e XI e às
-  consultas, Ex, vencimentos e tarifas detalhadas. Quando a fonte não contém
-  a coluna de datas de atos, ambas recebem `NA`. A tabela de
-  `tarifas_aplicadas(detalhar = FALSE)` não recebe esse par de datas.
-- Seleciona a maior data cronológica da célula, independentemente da ordem
-  textual. São aceitos formatos brasileiro e ISO, inteiros seriais do Excel
-  e múltiplas datas separadas por `e`, vírgula, ponto e vírgula, barra vertical
-  ou quebra de linha. Esse resumo não associa automaticamente cada ato à
-  sua data: em uma busca pela Resolução 705, a célula que também cita a 978
-  continua resumida pela maior data das duas.
-- Se qualquer parte for inválida, retorna `NA` com aviso, preservando o
-  texto e evitando um máximo parcial. Ausências resultam em `NA` sem aviso.
-  O aviso ocorre na conversão; a reutilização do cache não o repete.
+- Mantém uma única coluna `Date`: `data_do_ato_de_inclusao` nas listas e
+  saídas derivadas quando aplicável, e `data_do_ato` nas buscas. A leitura
+  individual só devolve a coluna se ela estiver na aba. O XI segue a mesma
+  conversão do V; não são selecionadas datas de células com vários valores.
 
 ## Correções e compatibilidade
 
@@ -70,8 +49,7 @@
   têm `0`/`000`; esses valores continuam preenchidos pela regra existente,
   sem nova validação da numeração ou mudança dos indicadores tarifários.
 
-- Mantém `lista` na última posição de `ler_anexo()`, inclusive quando as novas
-  colunas de datas são criadas por ausência da coluna original na fonte.
+- Mantém `lista` na última posição de `ler_anexo()`, com ou sem a coluna de data na fonte.
   Preserva a ordem relativa das colunas anteriores nas saídas públicas,
   considerando as renomeações deliberadas e a posição de `descricao_ex` nas buscas. As funções derivadas
   mantêm suas ordens próprias, incluindo a união de colunas em `fim_vigencia()`.
@@ -89,8 +67,7 @@
   por aceitar abreviações no argumento. Documenta a ausência de suporte ao
   VII (antiga Lista Covid), encerrado em 2024 e ausente das planilhas verificadas.
   Compatibilidade com planilhas sem XI não significa suporte histórico ao VII.
-- Mantém R >= 4.2.0 e acrescenta `xml2` às dependências diretas para ler
-  os estilos XLSX (já era dependência indireta via `rvest`).
+- Mantém R >= 4.2.0.
 
 # tarifasimpbr 0.8.0
 

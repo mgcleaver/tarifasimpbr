@@ -43,10 +43,9 @@ padronizado, conforme \code{formata_datas}.}
 \item{termino_de_vigencia}{Data de término de vigência em formato
 padronizado; valores \code{"-"}, vazios ou ausentes são tratados como
 ausencia de prazo individual conhecido e preenchidos com \code{"9999-12-31"}.}
-\item{datas_dos_atos_texto}{Texto da celula de datas dos atos
-de inclusao, respeitando os formatos XLSX de data suportados. \code{NA} se a coluna nao existir na fonte.}
-\item{data_mais_recente_dos_atos}{Maior data cronologica da celula, de
-classe \code{Date}. Se alguma parte for invalida, recebe \code{NA} com aviso.}
+\item{data_do_ato_de_inclusao}{Data do ato de inclusao, de classe
+\code{Date}, quando a coluna existe na planilha. Ausencias e valores nao
+interpretaveis resultam em \code{NA}. A mesma regra se aplica ao V e ao XI.}
 \item{lista}{(Coluna criada para indicar a presenca de uma NCM nos anexos
 IV (Desabastecimento), V (Letec), VI (Lebitbk), VIII (Concessoes OMC), IX
 (DCC), X (Automotivo) e XI (Letec+))}
@@ -78,7 +77,7 @@ IV, V, VI, VIII, IX, X e XI, a funcao:
 \item garante a existencia da coluna de termino_de_vigencia e renomeia
 inicio_da_vigencia para inicio_de_vigencia quando for o caso;
 \item formata vigencias com a funcao auxiliar \code{formata_datas};
-\item preserva o texto das datas dos atos e calcula a maior data valida;
+\item formata a data do ato de inclusao, quando presente;
 \item padroniza codigos \code{ncm} e, quando existente, \code{no_ex}
 }
 

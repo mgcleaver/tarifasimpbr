@@ -102,78 +102,25 @@ zero quando a NCM não possui registros vigentes nas listas de exceção.
 | `resolucoes` | `character` | Referências normativas do Anexo I. |
 | `ato_de_inclusao` | `character` | Atos de inclusão do Anexo II e das listas de exceção; também aparece nas saídas derivadas. |
 | `ato` | `character` | Nome usado nas buscas para reunir as referências normativas dos diferentes anexos. Uma célula pode mencionar vários atos. |
-| `datas_dos_atos_texto` | `character` | Apresentação textual da célula de datas dos atos: textos são mantidos literalmente, inclusive espaços e separadores; números com formato de data XLSX suportado são exibidos conforme esse formato. Por exemplo, `46332` com data curta resulta em `"06/11/2026"`. |
-| `data_mais_recente_dos_atos` | `Date` | Maior data cronológica entre todas as datas válidas da célula. Não é necessariamente a data do ato pesquisado, de publicação, de início ou de término da medida. |
+| `data_do_ato_de_inclusao` | `Date` | Data do ato de inclusão nas listas e nas saídas derivadas quando aplicável. |
+| `data_do_ato` | `Date` | Nome da coluna em `buscar_ncm()` e `buscar_ato()`. |
 
-O par `datas_dos_atos_texto` / `data_mais_recente_dos_atos` está presente nas
-listas **IV, V, VI, VIII, IX, X e XI**. Quando a fonte não contém a coluna de
-datas dos atos, ambas recebem `NA`. Não são inferidas datas a partir da vigência
-nem do ano escrito na referência normativa. Nas buscas, as linhas dos Anexos I,
-II e III recebem `NA` nesse par de colunas.
+Na leitura individual das listas **IV, V, VI, VIII, IX, X e XI**, a coluna só
+é retornada se existir na aba. O XI segue a mesma regra do V. Nas buscas e
+nas saídas consolidadas com essa coluna, dados sem data recebem `NA`.
 
 Na consolidação das listas e em `tarifas_aplicadas(detalhar = TRUE)`, **ato,
 datas dos atos e vigências vêm do mesmo registro integral sem quota que
 determina a tarifa geral**. Quando há somente Ex ou quota, esses metadados
 recebem `NA`. A saída padrão `tarifas_aplicadas(x)` não contém essas colunas.
 
-### Apresentação das células XLSX
-
-A leitura consulta o tipo e o estilo de cada célula. O formato interno 14
-(data curta, dependente da localidade do Excel) é apresentado em **pt-BR,
-`dd/mm/aaaa`**. São suportados também formatos numéricos personalizados de
-data com dia, mês e ano, separados por `/`, `-` ou `.`, inclusive ISO e
-componentes sem zero inicial. Uma data com estilo ISO continua como
-`2026-11-06`; uma célula textual, mesmo contendo um serial, permanece literal.
-Números com formato Geral ou inteiro permanecem números em texto.
-
-A validação usa o **valor bruto**, separado internamente do texto exibido.
-Assim, uma fração de serial não se torna válida por ser exibida sem hora;
-uma parte inválida de texto misto continua causando `NA` com aviso.
-Não é acrescentada uma coluna pública de valor bruto nem alterado o XLSX.
-
-Não se trata de um renderizador completo do Excel: formatos com nomes de
-meses, horas, condições ou seções múltiplas, e arquivos XLS, mantêm o texto
-bruto com aviso. Não se reproduzem largura da coluna, `#####`, formatação
-condicional ou preferências regionais individuais. Fórmulas usam o resultado
-gravado no arquivo, sem recalculá-las.
-
-Nas planilhas oficiais de 04/11 e 11/11/2026, todas as células numéricas nas
-colunas de datas dos atos usam o formato interno 14. No XI de 11/11 há
-14 células de texto misto e cinco numéricas: estas aparecem como `06/11/2026`.
-
 ### Conversão de datas dos atos
 
-São aceitos os formatos brasileiro (`d/m/aaaa` ou `dd/mm/aaaa`), ISO
-(`aaaa-mm-dd`) e números inteiros seriais do Excel, com origem em `1899-12-30` quando escritos como texto. Células numéricas
-respeitam também o sistema de datas 1904 declarado no arquivo; datas numéricas
-formatadas anteriores a março de 1900 consideram a peculiaridade do Excel
-(o dia fictício 29/02/1900 não é aceito como data válida).
-Datas múltiplas podem ser separadas por `e` (sem distinguir maiúsculas), vírgula,
-ponto e vírgula, barra vertical ou quebra de linha.
-
-A escolha é cronológica, independentemente da ordem textual. O pacote não
-associa automaticamente cada ato à data que ocupa a mesma posição em outra
-célula.
-
-| Texto da célula | `data_mais_recente_dos_atos` | Comportamento |
-| --- | --- | --- |
-| `25/02/2025 e 06/11/2026` | `2026-11-06` | Maior data. |
-| `06/11/2026 e 25/02/2025` | `2026-11-06` | Mesmo resultado com ordem invertida. |
-| `2025-02-25; 2026-11-06` | `2026-11-06` | Formato ISO e separador aceitos. |
-| `46332` | `2026-11-06` | Serial inteiro do Excel. |
-| `06/11/2026 e 31/02/2026` | `NA` | Aviso: uma das datas é inválida. |
-| Célula ausente, vazia ou somente `-` | `NA` | Ausência, sem aviso. |
-
-Se **qualquer parte for inválida**, toda a data resumida é `NA`, com aviso que
-identifica o anexo e as linhas de dados. O texto original é preservado; não se
-descarta a parte inválida para calcular um máximo parcial. O aviso ocorre no
-processamento. Leituras reutilizadas do cache não o repetem;
-`limpar_cache_tarifas()` força nova leitura.
-
-Na planilha de 11/11/2026, os registros `29225099` integral e Ex `002` do XI
-trazem `25/02/2025 e 06/11/2026`. Ambos resultam em `2026-11-06`, inclusive
-quando encontrados por `buscar_ato(x, 705)`: a data resume a célula que também
-cita a Resolução 978, e não apenas o ato pesquisado.
+É usada a conversão padrão de datas do pacote: datas simples em formato
+brasileiro, ISO ou serial inteiro do Excel (origem `1899-12-30`).
+Hífen, valores ausentes e datas não interpretáveis retornam `NA`, sem aviso
+específico. O pacote não seleciona a data mais recente quando há várias
+datas na mesma célula.
 
 ## Vigências e ausência de prazo individual
 
@@ -224,8 +171,6 @@ Para inspecionar a saída de uma leitura, use `names(ler_anexo(x, "xi"))` ou
 
 | Nome até 0.8.0 | Nome a partir de 0.9.0 |
 | --- | --- |
-| `data_do_ato_de_inclusao` nas listas e tabelas derivadas | `data_mais_recente_dos_atos` |
-| `data_do_ato` nas buscas | `data_mais_recente_dos_atos` |
 | `descricao_tec` em `ler_anexo(x, "i")` e tarifas | `descricao_ncm` |
 | `descricao` no Anexo II e nas buscas | `descricao_ncm` |
 | `descricao` em `ex_tarifarios()` | `descricao_ex` |
@@ -235,8 +180,8 @@ Para inspecionar a saída de uma leitura, use `names(ler_anexo(x, "xi"))` ou
 | `numero_anexo` e `nome_abreviado_anexo` no catálogo | `anexo` e `nome_anexo`, respectivamente |
 
 Os nomes antigos deixam de ser retornados. Atualize seleções, filtros e demais
-consumidores dessas colunas. `datas_dos_atos_texto` e `descricao_ex` nas
-buscas são colunas adicionais em relação à 0.8.0. `descricao` nas listas e
+consumidores dessas colunas. `descricao_ex` nas buscas é uma coluna adicional
+em relação à 0.8.0. `descricao` nas listas e
 nos vencimentos conserva o nome histórico.
 
 Para quem testou versões intermediárias deste branch: `descricao_medida`
@@ -249,14 +194,12 @@ Consulte também as [notas da versão](../NEWS.md).
 ### Ordem das colunas
 
 A ordem relativa das colunas preexistentes na 0.8.0 é preservada, considerando
-as renomeações acima. `datas_dos_atos_texto` fica imediatamente depois de
-`data_mais_recente_dos_atos`; nas buscas, `descricao_ex` fica
+as renomeações acima. Nas buscas, `descricao_ex` fica
 imediatamente antes de `descricao_ncm`.
 Novas colunas podem deslocar posições numéricas.
 
-Em `ler_anexo()`, **`lista` permanece na última posição**. Quando a fonte não
-possui datas de atos, o novo par é acrescentado antes de `lista`; quando possui,
-ocupa a região da coluna original de datas. Os filtros de vigência preservam
+Em `ler_anexo()`, **`lista` permanece na última posição**. A data do ato ocupa
+a posição da coluna de origem, se presente. Os filtros de vigência preservam
 a ordem da entrada.
 
 As demais funções mantêm suas ordens próprias: `lista` não precisa ser a última

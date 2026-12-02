@@ -62,20 +62,14 @@
 #'     atos de inclusao.}
 #'   \item{ato}{Campo das buscas que reune essas referencias normativas.
 #'     Uma celula pode mencionar varios atos.}
-#'   \item{datas_dos_atos_texto}{Texto das datas dos atos de inclusao: textos
-#'     sao mantidos literalmente, inclusive espacos e separadores; numeros com
-#'     formato de data XLSX suportado sao apresentados conforme esse formato.
-#'     Por exemplo, `46332` com data curta resulta em `"06/11/2026"`.}
-#'   \item{data_mais_recente_dos_atos}{Coluna de classe `Date` com o maior
-#'     valor cronologico entre todas as datas da celula. Nao e necessariamente
-#'     a data do ato pesquisado, de publicacao, de inicio ou fim da medida.}
+#'   \item{data_do_ato_de_inclusao}{Data do ato de inclusao, de classe `Date`,
+#'     nas listas e nas saidas derivadas quando aplicavel.}
+#'   \item{data_do_ato}{Nome da coluna de data em [buscar_ncm()] e [buscar_ato()].}
 #' }
 #'
-#' Esse par de colunas esta presente em todas as listas suportadas: IV, V,
-#' VI, VIII, IX, X e XI. Se a planilha nao tiver coluna de datas de atos,
-#' ambas recebem `NA`. O pacote nao infere datas a partir da vigencia nem do
-#' ano escrito na referencia normativa. Nas buscas, registros dos Anexos I,
-#' II e III nao possuem esse metadado e recebem `NA`.
+#' Na leitura individual dos anexos IV, V, VI, VIII, IX, X e XI, a coluna
+#' so e retornada se existir na aba. O XI segue a mesma regra do V. Nas
+#' buscas e saidas consolidadas com essa coluna, dados sem data recebem `NA`.
 #'
 #' O Anexo VII correspondia a Lista Covid. A
 #' [compilacao oficial da Resolucao Gecex 272/2021](https://www.gov.br/mdic/pt-br/assuntos/camex/resolucoes/gecex/resolucoes-compiladas/resolucao-gecex-no-272-de-19-de-novembro-de-2021-compilada)
@@ -88,40 +82,10 @@
 #' nas planilhas verificadas; eventual suporte historico exigiria adaptacao
 #' e validacao especificas.
 #'
-#' A apresentacao consulta tipo e estilo de cada celula XLSX. O formato interno
-#' 14 (data curta, dependente da localidade do Excel) usa pt-BR, `dd/mm/aaaa`.
-#' Formatos personalizados numericos de dia, mes e ano com `/`, `-` ou `.`
-#' sao suportados, inclusive ISO e componentes sem zero inicial. Texto misto
-#' permanece literal; numeros com formato Geral ou inteiro permanecem como texto
-#' numerico. A validacao usa o valor bruto separado internamente: uma fracao
-#' de serial continua invalida mesmo quando exibida sem hora.
-#'
-#' Formatos com nomes de meses, horas, condicoes ou secoes multiplas, e arquivos
-#' XLS, mantem o texto bruto com aviso. Nao se reproduzem largura de coluna,
-#' `#####`, formatacao condicional ou preferencias regionais individuais.
-#' Formulas usam o resultado salvo, sem recalculo. Nao e criada uma coluna
-#' publica adicional de valor bruto e o arquivo de origem nao e modificado.
-#'
-#' Sao aceitas datas brasileiras (`d/m/aaaa` ou `dd/mm/aaaa`), ISO
-#' (`aaaa-mm-dd`) e numeros inteiros seriais do Excel, com origem
-#' `1899-12-30` quando escritos como texto. Celulas numericas respeitam tambem
-#' o sistema 1904 da pasta; datas formatadas anteriores a marco de 1900
-#' consideram a peculiaridade do Excel, rejeitando o dia ficticio 29/02/1900.
-#' Datas multiplas podem usar `e` (sem distinguir maiusculas),
-#' ponto e virgula, virgula, barra vertical ou quebra de linha como separador.
-#' A ordem textual nao altera o resultado. Nao se associam atos e datas
-#' automaticamente pela posicao em suas respectivas celulas.
-#'
-#' Uma celula ausente, vazia ou contendo somente hifen resulta em `NA`, sem
-#' aviso. Se qualquer parte nao for uma data valida, toda a data resumida
-#' resulta em `NA`, com aviso que identifica o anexo e as linhas de dados.
-#' O original permanece disponivel. Nao se descarta a parte invalida para
-#' calcular um maximo parcial. O aviso ocorre no processamento; leituras
-#' reutilizadas do cache nao o repetem. [limpar_cache_tarifas()] forca nova leitura.
-#'
-#' Exemplo: `"06/11/2026 e 25/02/2025"` resulta em `2026-11-06`, mesmo
-#' quando a busca for pelo ato de 2025. `"06/11/2026 e 31/02/2026"` resulta
-#' em `NA` com aviso, pois fevereiro de 2026 nao tem 31 dias.
+#' A conversao padrao aceita datas simples em formatos brasileiro e ISO
+#' ou seriais inteiros do Excel (origem `1899-12-30`). Hifen, ausencias e
+#' valores nao interpretaveis retornam `NA`, sem aviso especifico. O pacote
+#' nao seleciona a maior data quando ha varias datas na mesma celula.
 #'
 #' Na consolidacao e em `tarifas_aplicadas(detalhar = TRUE)`, ato, datas dos
 #' atos e vigencias pertencem ao registro integral sem quota que determina a
@@ -147,14 +111,10 @@
 #' `setor_do_produto_divisao_isic` provem da planilha e podem variar entre anexos.
 #'
 #' @section Migracao de nomes e arquivos antigos:
-#' `data_mais_recente_dos_atos` substitui `data_do_ato_de_inclusao` nas listas
-#' e tabelas derivadas, e `data_do_ato` nas buscas. Os nomes antigos deixam de
-#' ser retornados; selecoes e filtros externos precisam usar o novo nome.
-#' `datas_dos_atos_texto` e uma coluna adicional. Os nomes na planilha de entrada
-#' nao mudam. Arquivos antigos sem XI continuam aceitos pelas consultas
-#' consolidadas; a leitura explicita de XI continua exigindo a aba.
+#' Arquivos antigos sem XI continuam aceitos pelas consultas consolidadas;
+#' a leitura explicita de XI continua exigindo a aba.
 #'
-#' Outras renomeacoes: `descricao_tec` no I e nas tarifas, e `descricao` nas
+#' Renomeacoes: `descricao_tec` no I e nas tarifas, e `descricao` nas
 #' buscas, passam a `descricao_ncm`. O II tambem passa de `descricao` para
 #' `descricao_ncm`. Em `ex_tarifarios()`, `descricao` passa a `descricao_ex`.
 #' Nas listas e vencimentos, `descricao` conserva seu nome. `aliquota_aplicada` no II e
@@ -170,13 +130,11 @@
 #'
 #' @section Ordem das colunas:
 #' A ordem relativa das colunas preexistentes na 0.8.0 e preservada,
-#' considerando as renomeacoes acima. `datas_dos_atos_texto` fica
-#' imediatamente depois de `data_mais_recente_dos_atos`; `descricao_ex`
+#' considerando as renomeacoes acima. `descricao_ex`
 #' fica imediatamente antes de `descricao_ncm` nas buscas. Novas colunas podem deslocar posicoes numericas.
 #'
 #' Na leitura individual com [ler_anexo()], `lista` permanece na ultima
-#' posicao. Se a fonte nao possui datas de atos, o novo par e acrescentado
-#' antes de `lista`; se possui, ocupa a regiao da coluna original de datas.
+#' posicao. A data do ato ocupa a posicao da coluna de origem, se presente.
 #' Os filtros de vigencia preservam a ordem da entrada.
 #'
 #' As outras funcoes mantem suas ordens proprias: `lista` nao precisa ser

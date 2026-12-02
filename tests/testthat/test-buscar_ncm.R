@@ -13,8 +13,7 @@ colunas_buscar_ncm <- c(
   "inicio_de_vigencia",
   "termino_de_vigencia",
   "ato",
-  "data_mais_recente_dos_atos",
-  "datas_dos_atos_texto",
+  "data_do_ato",
   "obs"
 )
 
@@ -112,7 +111,7 @@ testthat::test_that("unit: buscar_ncm preserva multiplas linhas em anexos de exc
           inicio_de_vigencia = as.Date(c("2025-01-01", "2025-06-01")),
           termino_de_vigencia = as.Date(c("2025-12-31", "2026-12-31")),
           ato_de_inclusao = c("Res. 1", "Res. 2"),
-          data_mais_recente_dos_atos = as.Date(c("2024-12-01", "2025-05-01")),
+          data_do_ato_de_inclusao = as.Date(c("2024-12-01", "2025-05-01")),
           obs = c(NA_character_, "Observacao"),
           lista = "Letec"
         ),
@@ -138,7 +137,7 @@ testthat::test_that("unit: buscar_ncm preserva multiplas linhas em anexos de exc
     rep("Produtos vegetais. Gluten de trigo.", 2)
   )
   testthat::expect_equal(resultado_letec$ato, c("Res. 1", "Res. 2"))
-  testthat::expect_equal(resultado_letec$data_mais_recente_dos_atos, as.Date(c("2024-12-01", "2025-05-01")))
+  testthat::expect_equal(resultado_letec$data_do_ato, as.Date(c("2024-12-01", "2025-05-01")))
 })
 
 testthat::test_that("unit: buscar_ncm usa descricao do anexo i nos anexos de excecao", {
@@ -172,7 +171,7 @@ testthat::test_that("unit: buscar_ncm usa descricao do anexo i nos anexos de exc
           inicio_de_vigencia = as.Date("2025-01-01"),
           termino_de_vigencia = as.Date("2025-12-31"),
           ato_de_inclusao = "Res. DCC",
-          data_mais_recente_dos_atos = as.Date("2024-12-01"),
+          data_do_ato_de_inclusao = as.Date("2024-12-01"),
           obs = NA_character_
         ),
         x = tibble::tibble(ncm = character())
@@ -299,8 +298,19 @@ testthat::test_that("integration: buscas preservam treonina apenas no Ex e mante
   testthat::skip_if(!any(fonte$no_ex == "002", na.rm = TRUE), "Ex 002 ausente nesta publicacao")
   por_ncm <- buscar_ncm(x, "2922.50.99") |>
     dplyr::filter(.data$anexo == .env$anexo)
-  por_ato <- buscar_ato(x, 705) |>
-    dplyr::filter(.data$anexo == .env$anexo, .data$ncm == "29225099")
+  # O ato de inclusao pode mudar entre publicacoes (por exemplo, do V ao XI).
+  atos <- unique(stats::na.omit(fonte$ato_de_inclusao))
+  testthat::expect_true(length(atos) > 0L)
+  por_ato <- purrr::map_dfr(atos, function(ato_fonte) {
+    buscar_ato(x, ato_fonte) |>
+      dplyr::filter(
+        .data$anexo == .env$anexo, .data$ncm == "29225099",
+        .data$ato == .env$ato_fonte
+      )
+  })
+  por_ncm <- dplyr::arrange(por_ncm, .data$no_ex)
+  por_ato <- dplyr::arrange(por_ato, .data$no_ex)
+  fonte <- dplyr::arrange(fonte, .data$no_ex)
 
   for (resultado in list(por_ncm, por_ato)) {
     testthat::expect_identical(resultado$descricao_ex, ifelse(is.na(fonte$no_ex), NA_character_, fonte$descricao))

@@ -19,7 +19,7 @@ Anexo III, em que cada código raiz distinto aparece no máximo uma vez.
 O resultado contém as colunas \code{anexo}, \code{nome_anexo}, \code{ncm}, \code{no_ex}, \code{descricao_ex},
 \code{descricao_ncm}, \code{descricao_tec_concatenada}, \code{bkbit}, \code{aliquota}, \code{quota},
 \code{unidade_quota}, \code{inicio_de_vigencia}, \code{termino_de_vigencia}, \code{ato},
-\code{data_mais_recente_dos_atos}, \code{datas_dos_atos_texto}, \code{obs}. Quando a NCM nao e encontrada, retorna um tibble
+\code{data_do_ato}, \code{obs}. Quando a NCM nao e encontrada, retorna um tibble
 vazio com essas colunas e emite um aviso.
 }
 \description{
@@ -41,8 +41,8 @@ inclusive restricoes como "exceto treonina". Sem Ex, recebe \code{NA},
 mesmo quando ha quota ou descricao preenchida na fonte.
 Nos Anexos I, II e III, ou quando a coluna de origem nao existe, recebe \code{NA}.
 Valores ausentes na origem nao sao preenchidos com a descricao da NCM.
-As datas dos atos resumem a celula inteira, inclusive quando a busca
-corresponde a somente um dos atos. Consulte \link{colunas_tarifas}.
+A coluna \code{data_do_ato} traz a data de inclusao informada pela lista.
+Quando a fonte nao informa uma data interpretavel, retorna \code{NA}.
 }
 \examples{
 \dontrun{

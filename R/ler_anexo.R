@@ -20,7 +20,7 @@
 #'   \item garante a existencia da coluna de termino_de_vigencia e renomeia
 #'     inicio_da_vigencia para inicio_de_vigencia quando for o caso;
 #'   \item formata vigencias com a funcao auxiliar `formata_datas`;
-#'   \item preserva o texto das datas dos atos e calcula a maior data valida;
+#'   \item formata a data do ato de inclusao, quando presente;
 #'   \item padroniza codigos \code{ncm} e, quando existente, \code{no_ex}
 #' }
 #'
@@ -56,10 +56,9 @@
 #'   \item{termino_de_vigencia}{Data de término de vigência em formato
 #'     padronizado; valores `"-"`, vazios ou ausentes são tratados como
 #'     ausencia de prazo individual conhecido e preenchidos com \code{"9999-12-31"}.}
-#'   \item{datas_dos_atos_texto}{Texto da celula de datas dos atos
-#'     de inclusao, respeitando os formatos XLSX de data suportados. `NA` se a coluna nao existir na fonte.}
-#'   \item{data_mais_recente_dos_atos}{Maior data cronologica da celula, de
-#'     classe `Date`. Se alguma parte for invalida, recebe `NA` com aviso.}
+#'   \item{data_do_ato_de_inclusao}{Data do ato de inclusao, de classe
+#'     `Date`, quando a coluna existe na planilha. Ausencias e valores nao
+#'     interpretaveis resultam em `NA`. A mesma regra se aplica ao V e ao XI.}
 #'   \item{lista}{(Coluna criada para indicar a presenca de uma NCM nos anexos
 #'   IV (Desabastecimento), V (Letec), VI (Lebitbk), VIII (Concessoes OMC), IX
 #'   (DCC), X (Automotivo) e XI (Letec+))}
@@ -237,23 +236,6 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
     col_types = c("text")) |>
     janitor::clean_names()
 
-  # Mantem bruto e apresentacao separados: estilos nao alteram a validacao.
-  datas_visuais <- NULL
-  coluna_datas <- match("data_do_ato_de_inclusao", names(anexo))
-  if (!is.na(coluna_datas) && nrow(anexo) > 0) {
-    anexo$data_do_ato_de_inclusao <- readxl::read_excel(
-      x, sheet = numero_aba,
-      range = readxl::cell_limits(
-        c(pula_linhas + 2, coluna_datas),
-        c(pula_linhas + 1 + nrow(anexo), coluna_datas)
-      ),
-      col_names = "datas_dos_atos_texto", col_types = "text", trim_ws = FALSE
-    )[[1]]
-    datas_visuais <- datas_atos_excel(
-      x, numero_aba, pula_linhas + 2L, coluna_datas, anexo$data_do_ato_de_inclusao
-    )
-  }
-
   if(condicao6 && "x10" %in% names(anexo)) {
     anexo <- anexo |>
       dplyr::select(-x10)
@@ -347,23 +329,12 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
       dplyr::mutate(lista = nome_lista)
   }
 
-  if (!"data_do_ato_de_inclusao" %in% names(result)) {
-    result$data_do_ato_de_inclusao <- rep(NA_character_, nrow(result))
+  if ("data_do_ato_de_inclusao" %in% names(result)) {
+    result <- result |>
+      dplyr::mutate(data_do_ato_de_inclusao = formata_datas(.data$data_do_ato_de_inclusao))
   }
 
-  bruto_datas <- result$data_do_ato_de_inclusao
-  if (!is.null(datas_visuais)) result$data_do_ato_de_inclusao <- datas_visuais$texto
-
-  result |>
-    dplyr::rename(datas_dos_atos_texto = data_do_ato_de_inclusao) |>
-    dplyr::mutate(
-      data_mais_recente_dos_atos = formata_datas_atos(
-        if (is.null(datas_visuais)) bruto_datas else datas_visuais$calculo,
-        contexto = paste("Anexo", toupper(n_anexo))
-      )
-    ) |>
-    dplyr::relocate(data_mais_recente_dos_atos, .before = datas_dos_atos_texto)
-
+  result
 }
 
 localizar_aba_anexo <- function(nome_abas, n_anexo) {

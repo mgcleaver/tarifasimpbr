@@ -268,7 +268,7 @@ testthat::test_that("unit: ler_anexo iv aplica regras de padronizacao", {
   testthat::expect_equal(anexo_iv$lista[[1]], "Desabastecimento")
   testthat::expect_s3_class(anexo_iv$inicio_de_vigencia, "Date")
   testthat::expect_s3_class(anexo_iv$termino_de_vigencia, "Date")
-  testthat::expect_s3_class(anexo_iv$data_mais_recente_dos_atos, "Date")
+  testthat::expect_s3_class(anexo_iv$data_do_ato_de_inclusao, "Date")
   testthat::expect_true(is.na(anexo_iv$obs[[1]]))
   testthat::expect_equal(anexo_iv$obs[[2]], "Observacao")
 })

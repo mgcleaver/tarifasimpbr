@@ -9,8 +9,7 @@ testthat::test_that("unit: leitura individual mantem lista por ultimo com ou sem
   )
   testthat::local_mocked_bindings(
     excel_sheets = function(...) paste("Anexo", toupper(anexos)),
-    read_excel = function(..., trim_ws = TRUE) {
-      if (!trim_ws) return(tibble::tibble(datas = "25/02/2025"))
+    read_excel = function(...) {
       fonte <- dados
       if (tem_datas) fonte$data_do_ato_de_inclusao <- "25/02/2025"
       fonte$campo_adicional <- "Preservado"
@@ -23,11 +22,11 @@ testthat::test_that("unit: leitura individual mantem lista por ultimo com ou sem
     "ncm", "no_ex", "descricao", "aliquota", "quota", "unidade_quota",
     "inicio_de_vigencia", "termino_de_vigencia", "ato_de_inclusao"
   )
-  datas <- c("data_mais_recente_dos_atos", "datas_dos_atos_texto")
+  datas <- "data_do_ato_de_inclusao"
   for (presente in c(TRUE, FALSE)) {
     tem_datas <- presente
     esperado <- if (presente) c(anteriores, datas, "campo_adicional", "lista") else
-      c(anteriores, "campo_adicional", datas, "lista")
+      c(anteriores, "campo_adicional", "lista")
     for (a in anexos) {
       resultado <- ler_anexo("arquivo_mock_ordem_inexistente.xlsx", a)
       testthat::expect_identical(names(resultado), esperado, info = a)
@@ -39,8 +38,8 @@ testthat::test_that("unit: leitura individual mantem lista por ultimo com ou sem
 })
 
 testthat::test_that("unit: saidas derivadas preservam ordem da 0.8.0 com renomeacoes deliberadas", {
-  # Esquemas da 0.8.0 para as fixtures. As datas foram renomeadas;
-  # texto original e descricao_ex sao acrescimos, sem reordenar as demais.
+  # Esquemas da 0.8.0 para as fixtures. descricao_ex e acrescentada
+  # sem reordenar as demais.
   tec <- c("ncm", "descricao_tec", "descricao_tec_concatenada", "tec", "bkbit", "resolucoes")
   lista <- c(
     "ncm", "no_ex", "descricao", "aliquota", "quota", "unidade_quota",
@@ -70,7 +69,6 @@ testthat::test_that("unit: saidas derivadas preservam ordem da 0.8.0 com renomea
     mapa <- c(descricao_tec = "descricao_ncm", numero_anexo = "anexo", nome_abreviado_anexo = "nome_anexo", tarifa_ex = "aliquota")
     for (antigo in names(mapa)) nomes[nomes == antigo] <- mapa[[antigo]]
     nomes[nomes == "descricao"] <- if (startsWith(saida, "busca")) "descricao_ncm" else if (saida == "ex") "descricao_ex" else "descricao"
-    nomes[nomes %in% c("data_do_ato", "data_do_ato_de_inclusao")] <- "data_mais_recente_dos_atos"
     nomes
   }
   for (arquivo in c("anexos-cache.xlsx", "anexos-xi.xlsx")) {
@@ -88,9 +86,6 @@ testthat::test_that("unit: saidas derivadas preservam ordem da 0.8.0 com renomea
       testthat::expect_identical(
         atuais[atuais %in% anteriores], anteriores, info = paste(arquivo, nome)
       )
-      if ("datas_dos_atos_texto" %in% atuais) {
-        testthat::expect_identical(match("datas_dos_atos_texto", atuais), match("data_mais_recente_dos_atos", atuais) + 1L)
-      }
       if (startsWith(nome, "busca")) testthat::expect_identical(match("descricao_ex", atuais) + 1L, match("descricao_ncm", atuais))
     }
   }
@@ -103,7 +98,7 @@ testthat::test_that("unit: vencimentos mantem ordem propria quando IV nao tem da
   dados <- tibble::tibble(
     ncm = "29225099", no_ex = NA_character_, aliquota = "10.8",
     inicio_de_vigencia = as.Date("2020-01-01"), termino_de_vigencia = as.Date("2030-01-01"),
-    lista = "Letec", data_mais_recente_dos_atos = as.Date(NA_character_), datas_dos_atos_texto = NA_character_
+    lista = "Letec", data_do_ato_de_inclusao = as.Date(NA_character_)
   )
   testthat::local_mocked_bindings(ler_anexo_sem_cache = function(...) dados, .package = "tarifasimpbr")
   individual <- ler_anexo(x, "iv")
