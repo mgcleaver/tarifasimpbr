@@ -1,9 +1,10 @@
-#' Tabela com todos os ex-tarifarios presentes nos anexos IV a X
+#' Tabela com todos os ex-tarifarios presentes nos anexos IV a XI
 #'
 #' @description
 #' Consolida, em uma unica tabela, os registros de ex-tarifarios lidos por
-#' [ler_anexo()] nos anexos IV, V, VI, VIII, IX e X. A identificacao de
+#' [ler_anexo()] nos anexos IV, V, VI, VIII, IX, X e XI (quando presente no arquivo). A identificacao de
 #' ex-tarifario e feita a partir da presenca de valor na coluna `no_ex`.
+#' `NA`, vazio apos remover espacos e hifen indicam ausencia.
 #'
 #' @param x Objeto retornado por [download_tarifas()], que no caso e o caminho
 #'   temporario do arquivo de tarifas de importacao vigentes baixado.
@@ -12,9 +13,9 @@
 #' \describe{
 #'   \item{lista}{Nome abreviado da lista de excecao.}
 #'   \item{ncm}{Codigo NCM padronizado com 8 digitos.}
-#'   \item{descricao}{Descricao do produto associada ao ex.}
+#'   \item{descricao_ex}{Descricao do produto associada ao ex.}
 #'   \item{no_ex}{Numero do ex padronizado com 3 digitos.}
-#'   \item{tarifa_ex}{Aliquota associada ao ex-tarifario.}
+#'   \item{aliquota}{Aliquota associada ao ex-tarifario.}
 #'   \item{quota}{Volume de quota, quando houver.}
 #'   \item{unidade_quota}{Unidade da quota, quando houver.}
 #'   \item{ato_de_inclusao}{Ato normativo informado no anexo, quando houver.}
@@ -28,7 +29,11 @@
 #' A funcao usa [ler_anexo()] como fonte unica de leitura e limpeza dos dados.
 #' Em seguida, filtra apenas as linhas com `no_ex` preenchido e padroniza as
 #' colunas opcionais para permitir a consolidacao entre anexos com estruturas
-#' ligeiramente diferentes.
+#' ligeiramente diferentes. `descricao_ex` copia exclusivamente `descricao`
+#' da lista, sem usar nem concatenar o texto do Anexo I. Se a descricao
+#' da lista estiver ausente, retorna `NA`.
+#'
+#' @seealso [colunas_tarifas]
 #'
 #' @examples
 #' \dontrun{
@@ -39,7 +44,7 @@
 #'
 #' @export
 ex_tarifarios <- function(x) {
-  anexos <- c("iv", "v", "vi", "viii", "ix", "x")
+  anexos <- anexos_excecao_disponiveis(x)
 
   adiciona_colunas_ausentes <- function(df) {
     colunas_texto <- c(
@@ -70,13 +75,13 @@ ex_tarifarios <- function(x) {
         adiciona_colunas_ausentes()
 
       anexo |>
-        dplyr::filter(!is.na(.data$no_ex) & trimws(.data$no_ex) != "") |>
+        dplyr::filter(ex_informado(.data$no_ex)) |>
         dplyr::transmute(
           lista = .data$lista,
           ncm = .data$ncm,
-          descricao = .data$descricao,
+          descricao_ex = .data$descricao,
           no_ex = .data$no_ex,
-          tarifa_ex = .data$aliquota,
+          aliquota = .data$aliquota,
           quota = .data$quota,
           unidade_quota = .data$unidade_quota,
           ato_de_inclusao = .data$ato_de_inclusao,

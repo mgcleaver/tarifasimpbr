@@ -55,7 +55,7 @@ testthat::test_that("unit: detalhamento nao transforma tarifas ausentes em zero"
         return(
           tibble::tibble(
             ncm = c("00000000", "11111111"),
-            descricao_tec = c("Ausente", "Preenchida"),
+            descricao_ncm = c("Ausente", "Preenchida"),
             descricao_tec_concatenada = c("Ausente.", "Preenchida."),
             tec = c(NA_real_, 10),
             bkbit = NA_character_,
@@ -66,7 +66,7 @@ testthat::test_that("unit: detalhamento nao transforma tarifas ausentes em zero"
 
       tibble::tibble(
         ncm = character(),
-        aliquota_aplicada = numeric()
+        aliquota = numeric()
       )
     },
     detalhar_listas_excecao_vigentes = function(x) {
@@ -140,6 +140,7 @@ testthat::test_that("unit: metadados pertencem somente a NCMs integrais", {
   )
 
   testthat::local_mocked_bindings(
+    anexos_excecao_disponiveis = function(x) c("iv", "v", "vi", "viii", "ix", "x"),
     adiciona_indicador_ex_quota = function(x, n_anexo) {
       dados_listas |>
         dplyr::filter(.data$n_anexo == .env$n_anexo) |>
@@ -182,7 +183,7 @@ testthat::test_that("unit: tarifas detalhadas incluem metadados integrais", {
         return(
           tibble::tibble(
             ncm = c("10000000", "20000000"),
-            descricao_tec = c("Integral", "Sem excecao"),
+            descricao_ncm = c("Integral", "Sem excecao"),
             descricao_tec_concatenada = c("Integral.", "Sem excecao."),
             tec = c(14, 16),
             bkbit = NA_character_,
@@ -193,7 +194,7 @@ testthat::test_that("unit: tarifas detalhadas incluem metadados integrais", {
 
       tibble::tibble(
         ncm = character(),
-        aliquota_aplicada = numeric()
+        aliquota = numeric()
       )
     },
     detalhar_listas_excecao_vigentes = function(x) {
@@ -247,6 +248,7 @@ testthat::test_that("unit: NCM integral vigente duplicada gera erro", {
   )
 
   testthat::local_mocked_bindings(
+    anexos_excecao_disponiveis = function(x) c("iv", "v", "vi", "viii", "ix", "x"),
     adiciona_indicador_ex_quota = function(x, n_anexo) {
       dados_duplicados |>
         dplyr::filter(.data$n_anexo == .env$n_anexo) |>
@@ -264,7 +266,7 @@ testthat::test_that("unit: NCM integral vigente duplicada gera erro", {
 
 testthat::test_that("integration: metadados detalhados correspondem aos anexos", {
   x <- get_tarifas_path()
-  anexos <- c("iv", "v", "vi", "viii", "ix", "x")
+  anexos <- tarifasimpbr:::anexos_excecao_disponiveis(x)
   metadados <- c(
     "inicio_de_vigencia",
     "termino_de_vigencia",
@@ -278,7 +280,7 @@ testthat::test_that("integration: metadados detalhados correspondem aos anexos",
       tarifas_vigentes() |>
       tarifasimpbr:::seleciona_tarifas()
   ) |>
-    dplyr::bind_rows() |>
+    dplyr::bind_rows(tibble::tibble(data_do_ato_de_inclusao = as.Date(character()))) |>
     dplyr::select("ncm", dplyr::all_of(metadados)) |>
     dplyr::arrange(.data$ncm)
 

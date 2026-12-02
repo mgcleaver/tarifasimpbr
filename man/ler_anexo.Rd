@@ -4,7 +4,10 @@
 \alias{ler_anexo}
 \title{Ler anexos do arquivo excel obtido por meio da funcao \code{download_tarifas}.}
 \usage{
-ler_anexo(x, n_anexo = c("i", "ii", "iii", "iv", "v", "vi", "viii", "ix", "x"))
+ler_anexo(
+  x,
+  n_anexo = c("i", "ii", "iii", "iv", "v", "vi", "viii", "ix", "x", "xi")
+)
 }
 \arguments{
 \item{x}{Objeto retornado por \code{download_tarifas}, que no caso e o caminho
@@ -13,14 +16,15 @@ temporario do arquivo de tarifas de importacao vigentes baixado.}
 \item{n_anexo}{String indicando qual anexo deve ser lido. Deve ser
 um dos:
 \code{"i"}, \code{"ii"}, \code{"iii"}, \code{"iv"}, \code{"v"},
-\code{"vi"}, \code{"viii"}, \code{"ix"}, \code{"x"}.}
+\code{"vi"}, \code{"viii"}, \code{"ix"}, \code{"x"}, \code{"xi"}.}
 }
 \value{
 Para \code{n_anexo = "i"}, retorna o tibble produzido por \code{ler_anexo1}.
 
 Para \code{n_anexo = "ii"}, retorna um tibble com as colunas
-\code{ncm}, \code{tec} e \code{aliquota_aplicada}, alem de outras
-colunas eventualmente presentes na aba.
+\code{ncm}, \code{tec} e \code{aliquota}, alem de outras
+colunas eventualmente presentes na aba. A descricao do Anexo II e
+retornada como \code{descricao_ncm}, preservando o texto dessa fonte.
 
 Para \code{n_anexo = "iii"}, retorna um tibble com as colunas
 \code{ncm}, \code{regra} e \code{obs}. Os codigos sao lidos das duas
@@ -30,7 +34,7 @@ A coluna \code{obs} recebe a mensagem "Exceto os compreendidos no subitem
 tabela.
 
 Para os anexos \code{"iv"}, \code{"v"}, \code{"vi"}, \code{"viii"},
-\code{"ix"} e \code{"x"}, retorna um tibble com, no minimo, as colunas:
+\code{"ix"}, \code{"x"} e \code{"xi"}, retorna um tibble com, no minimo, as colunas:
 \describe{
 \item{ncm}{Codigo NCM, como texto.}
 \item{no_ex}{Numero do \emph{ex} padronizado com 3 digitos}
@@ -38,13 +42,16 @@ Para os anexos \code{"iv"}, \code{"v"}, \code{"vi"}, \code{"viii"},
 padronizado, conforme \code{formata_datas}.}
 \item{termino_de_vigencia}{Data de término de vigência em formato
 padronizado; valores \code{"-"}, vazios ou ausentes são tratados como
-vigência sem término e preenchidos com \code{"9999-12-31"}.}
-\item{data_do_ato_de_inclusao}{(Quando existente) data do ato de inclusao,
-tambem formatada por \code{formata_datas}.}
+ausencia de prazo individual conhecido e preenchidos com \code{"9999-12-31"}.}
+\item{data_do_ato_de_inclusao}{Data do ato de inclusao, de classe
+\code{Date}, quando a coluna existe na planilha. Ausencias e valores nao
+interpretaveis resultam em \code{NA}. A mesma regra se aplica ao V e ao XI.}
 \item{lista}{(Coluna criada para indicar a presenca de uma NCM nos anexos
 IV (Desabastecimento), V (Letec), VI (Lebitbk), VIII (Concessoes OMC), IX
-(DCC) e X (Automotivo))}
+(DCC), X (Automotivo) e XI (Letec+))}
 }
+Nas listas, \code{descricao} conserva o texto e o nome da coluna de origem,
+tanto para Ex quanto para codigo integral ou quota.
 Outras colunas presentes no anexo original sao mantidas, podendo variar
 conforme o tipo de anexo.
 }
@@ -59,17 +66,18 @@ enquanto caminho, tamanho e data de modificacao do arquivo forem os mesmos.
 Use \code{\link[=limpar_cache_tarifas]{limpar_cache_tarifas()}} para forcar uma nova leitura. O cache nao filtra
 vigencias. Para o Anexo I, o processamento e delegado a \code{ler_anexo1}. Para o
 Anexo II, le a aba correspondente e padroniza as colunas \code{tec} e
-\code{aliquota_aplicada}. Para o Anexo III, localiza duas tabelas de codigos NCM
+\code{aliquota}. Para o Anexo III, localiza duas tabelas de codigos NCM
 na mesma aba, empilha os codigos em uma unica coluna e adiciona \code{regra} e
 \code{obs} conforme a tabela de origem e a marcacao com asterisco. Para os anexos
-IV, V, VI, VIII, IX e X, a funcao:
+IV, V, VI, VIII, IX, X e XI, a funcao:
 \itemize{
 \item identifica uma única aba com base no nome do anexo;
 \item pula linhas de cabecalho conforme o tipo de anexo;
 \item padroniza nomes de colunas com \code{janitor::clean_names} e a partir de outras regras;
 \item garante a existencia da coluna de termino_de_vigencia e renomeia
 inicio_da_vigencia para inicio_de_vigencia quando for o caso;
-\item formata datas com a funcao auxiliar \code{formata_datas};
+\item formata vigencias com a funcao auxiliar \code{formata_datas};
+\item formata a data do ato de inclusao, quando presente;
 \item padroniza codigos \code{ncm} e, quando existente, \code{no_ex}
 }
 
@@ -79,6 +87,13 @@ qualquer separador apos o numeral (hifen com ou sem espacos, travessao,
 espaco simples ou fim do nome). A leitura exige exatamente uma aba
 correspondente e informa explicitamente quando nenhuma ou mais de uma aba
 e encontrada.
+
+As consultas consolidadas incluem o Anexo XI somente quando a aba existe,
+permitindo usar planilhas antigas. A chamada explicita \code{ler_anexo(x, "xi")}
+continua exigindo a presenca de uma unica aba do XI.
+
+O Anexo VII (antiga Lista Covid) nao e suportado. O argumento \code{"vii"}
+gera erro, impedindo que seja interpretado como abreviacao de \code{"viii"}.
 
 Para o Anexo VI, caso exista uma coluna \code{x10}, ela e removida
 automaticamente antes do processamento.
@@ -103,6 +118,7 @@ Se existir a coluna \code{inicio_da_vigencia}, ela e renomeada para
 \item \code{"viii"}: le o Anexo VIII - Concessoes OMC.
 \item \code{"ix"}: le o Anexo IX - DCC.
 \item \code{"x"}: le o Anexo X - Automotivo.
+\item \code{"xi"}: le o Anexo XI - Letec+.
 }
 }
 
@@ -119,6 +135,7 @@ anexo_v <- ler_anexo(x, n_anexo = "v")
 
 }
 \seealso{
+\link{colunas_tarifas} para o dicionario, formatos aceitos e migracao dos nomes;
 \code{download_tarifas} para obtencao do arquivo de tarifas,
 \code{ler_anexo1} para o processamento especifico do Anexo I
 e \code{formata_datas} para limpeza e padronizacao de datas.

@@ -8,6 +8,8 @@
 #' correspondencia exata no Anexo I, suas descricoes sao usadas como referencia
 #' para os demais anexos.
 #'
+#' O Anexo XI (Letec+) e incluido quando presente no arquivo.
+#'
 #' @param x Caminho do arquivo de tarifas, normalmente o objeto retornado por
 #'   [download_tarifas()].
 #' @param ncm Codigo NCM com 8 digitos. Pontos, hifens e espacos sao aceitos e
@@ -15,11 +17,22 @@
 #'
 #' @return Um `tibble` com uma linha por ocorrência encontrada, exceto no
 #'   Anexo III, em que cada código raiz distinto aparece no máximo uma vez.
-#'   O resultado contém as colunas `anexo`, `nome_anexo`, `ncm`, `no_ex`,
-#'   `descricao`, `descricao_tec_concatenada`, `bkbit`, `aliquota`, `quota`,
+#'   O resultado contém as colunas `anexo`, `nome_anexo`, `ncm`, `no_ex`, `descricao_ex`,
+#'   `descricao_ncm`, `descricao_tec_concatenada`, `bkbit`, `aliquota`, `quota`,
 #'   `unidade_quota`, `inicio_de_vigencia`, `termino_de_vigencia`, `ato`,
-#'   `data_do_ato` e `obs`. Quando a NCM nao e encontrada, retorna um tibble
+#'   `data_do_ato`, `obs`. Quando a NCM nao e encontrada, retorna um tibble
 #'   vazio com essas colunas e emite um aviso.
+#'
+#' @details
+#' `descricao_ncm` e `descricao_tec_concatenada` mantem as descricoes do Anexo I.
+#' `descricao_ex`, imediatamente antes de `descricao_ncm`, preserva o texto
+#' da coluna `descricao` da lista somente quando `no_ex` indica um Ex,
+#' inclusive restricoes como "exceto treonina". Sem Ex, recebe `NA`,
+#' mesmo quando ha quota ou descricao preenchida na fonte.
+#' Nos Anexos I, II e III, ou quando a coluna de origem nao existe, recebe `NA`.
+#' Valores ausentes na origem nao sao preenchidos com a descricao da NCM.
+#' A coluna `data_do_ato` traz a data de inclusao informada pela lista.
+#' Quando a fonte nao informa uma data interpretavel, retorna `NA`.
 #'
 #' @examples
 #' \dontrun{
@@ -48,7 +61,8 @@ buscar_ncm <- function(x, ncm) {
     "nome_anexo",
     "ncm",
     "no_ex",
-    "descricao",
+    "descricao_ex",
+    "descricao_ncm",
     "descricao_tec_concatenada",
     "bkbit",
     "aliquota",
@@ -66,7 +80,8 @@ buscar_ncm <- function(x, ncm) {
     nome_anexo = character(),
     ncm = character(),
     no_ex = character(),
-    descricao = character(),
+    descricao_ex = character(),
+    descricao_ncm = character(),
     descricao_tec_concatenada = character(),
     bkbit = character(),
     aliquota = numeric(),
@@ -81,15 +96,15 @@ buscar_ncm <- function(x, ncm) {
 
   nomes_anexos <- listar_anexos()
   nome_anexo <- stats::setNames(
-    nomes_anexos$nome_abreviado_anexo,
-    nomes_anexos$numero_anexo
+    nomes_anexos$nome_anexo,
+    nomes_anexos$anexo
   )
 
   anexo_i <- ler_anexo(x, "i") |>
     dplyr::filter(.data$ncm == ncm_pesquisada)
 
-  if (!"descricao_tec" %in% names(anexo_i)) {
-    anexo_i$descricao_tec <- rep(NA_character_, nrow(anexo_i))
+  if (!"descricao_ncm" %in% names(anexo_i)) {
+    anexo_i$descricao_ncm <- rep(NA_character_, nrow(anexo_i))
   }
   if (!"descricao_tec_concatenada" %in% names(anexo_i)) {
     anexo_i$descricao_tec_concatenada <- rep(NA_character_, nrow(anexo_i))
@@ -104,8 +119,8 @@ buscar_ncm <- function(x, ncm) {
     anexo_i$resolucoes <- rep(NA_character_, nrow(anexo_i))
   }
 
-  descricao <- if (nrow(anexo_i) > 0) {
-    as.character(anexo_i$descricao_tec[[1]])
+  descricao_ncm <- if (nrow(anexo_i) > 0) {
+    as.character(anexo_i$descricao_ncm[[1]])
   } else {
     NA_character_
   }
@@ -128,7 +143,7 @@ buscar_ncm <- function(x, ncm) {
       nome_anexo = nome_anexo[["i"]],
       ncm = .data$ncm,
       no_ex = NA_character_,
-      descricao = .data$descricao_tec,
+      descricao_ncm = .data$descricao_ncm,
       descricao_tec_concatenada = .data$descricao_tec_concatenada,
       bkbit = .data$bkbit,
       aliquota = as.numeric(.data$tec),
@@ -138,36 +153,38 @@ buscar_ncm <- function(x, ncm) {
       termino_de_vigencia = as.Date(NA_character_),
       ato = .data$resolucoes,
       data_do_ato = as.Date(NA_character_),
-      obs = NA_character_
+      obs = NA_character_,
+      descricao_ex = NA_character_
     )
 
   anexo_ii <- ler_anexo(x, "ii") |>
     dplyr::filter(.data$ncm == ncm_pesquisada)
 
-  if (!"aliquota_aplicada" %in% names(anexo_ii)) {
-    anexo_ii$aliquota_aplicada <- rep(NA_real_, nrow(anexo_ii))
+  if (!"aliquota" %in% names(anexo_ii)) {
+    anexo_ii$aliquota <- rep(NA_real_, nrow(anexo_ii))
   }
-  if (!"atos_de_inclusao" %in% names(anexo_ii)) {
-    anexo_ii$atos_de_inclusao <- rep(NA_character_, nrow(anexo_ii))
+  if (!"ato_de_inclusao" %in% names(anexo_ii)) {
+    anexo_ii$ato_de_inclusao <- rep(NA_character_, nrow(anexo_ii))
   }
 
   resultado <- dplyr::bind_rows(
     resultado,
     anexo_ii |>
       dplyr::transmute(
+        descricao_ex = NA_character_,
         anexo = "ii",
         nome_anexo = nome_anexo[["ii"]],
         ncm = .data$ncm,
         no_ex = NA_character_,
-        descricao = .env$descricao,
+        descricao_ncm = .env$descricao_ncm,
         descricao_tec_concatenada = .env$descricao_tec_concatenada,
         bkbit = .env$bkbit,
-        aliquota = as.numeric(.data$aliquota_aplicada),
+        aliquota = as.numeric(.data$aliquota),
         quota = NA_character_,
         unidade_quota = NA_character_,
         inicio_de_vigencia = as.Date(NA_character_),
         termino_de_vigencia = as.Date(NA_character_),
-        ato = .data$atos_de_inclusao,
+        ato = .data$ato_de_inclusao,
         data_do_ato = as.Date(NA_character_),
         obs = NA_character_
       )
@@ -185,11 +202,12 @@ buscar_ncm <- function(x, ncm) {
     resultado,
     anexo_iii |>
       dplyr::transmute(
+        descricao_ex = NA_character_,
         anexo = "iii",
         nome_anexo = nome_anexo[["iii"]],
         ncm = .data$ncm,
         no_ex = NA_character_,
-        descricao = NA_character_,
+        descricao_ncm = NA_character_,
         descricao_tec_concatenada = NA_character_,
         bkbit = NA_character_,
         aliquota = NA_real_,
@@ -203,10 +221,13 @@ buscar_ncm <- function(x, ncm) {
       )
   )
 
-  for (anexo_atual in c("iv", "v", "vi", "viii", "ix", "x")) {
+  for (anexo_atual in anexos_excecao_disponiveis(x)) {
     anexo_lista <- ler_anexo(x, anexo_atual) |>
       dplyr::filter(.data$ncm == ncm_pesquisada)
 
+    if (!"descricao" %in% names(anexo_lista)) {
+      anexo_lista$descricao <- rep(NA_character_, nrow(anexo_lista))
+    }
     if (!"no_ex" %in% names(anexo_lista)) {
       anexo_lista$no_ex <- rep(NA_character_, nrow(anexo_lista))
     }
@@ -239,11 +260,14 @@ buscar_ncm <- function(x, ncm) {
       resultado,
       anexo_lista |>
         dplyr::transmute(
+          descricao_ex = dplyr::if_else(
+            ex_informado(.data$no_ex), as.character(.data$descricao), NA_character_
+          ),
           anexo = anexo_atual,
           nome_anexo = nome_anexo[[anexo_atual]],
           ncm = .data$ncm,
           no_ex = .data$no_ex,
-          descricao = .env$descricao,
+          descricao_ncm = .env$descricao_ncm,
           descricao_tec_concatenada = .env$descricao_tec_concatenada,
           bkbit = .env$bkbit,
           aliquota = as.numeric(.data$aliquota),

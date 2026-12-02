@@ -50,8 +50,17 @@ x_local <- download_tarifas(file.path("dados", "tarifas_raw.xlsx"))
 ```
 
 Com a função `listar_anexos()` é possível obter uma tabela com as referências para cada
-um dos anexos. A coluna `numero_anexo` que resulta de `listar_anexos()` deve ser utilizada
+um dos anexos. A coluna `anexo` que resulta de `listar_anexos()` deve ser utilizada
 para consultar um anexo específico na função `ler_anexo()`.
+
+O pacote suporta I, II, III, IV, V, VI, VIII, IX, X e XI. O XI (Letec+)
+é incluído nas consultas consolidadas somente quando existe no arquivo;
+planilhas antigas sem essa aba continuam funcionando. A leitura explícita
+com `ler_anexo(x, "xi")` exige que a aba esteja presente.
+
+O VII (antiga Lista Covid) não é suportado e não consta das planilhas
+oficiais de novembro de 2026 verificadas. O [dicionário de colunas](docs/colunas_tarifas.md)
+explica seu encerramento e a limitação para arquivos históricos com essa aba.
 
 ```
 # consultar os anexos tarifários disponíveis para leitura
@@ -63,6 +72,9 @@ tec <- ler_anexo(x, "i")
 # ler letec formatada
 letec <- ler_anexo(x, "v")
 
+# ler Letec+ em uma planilha que contenha o Anexo XI
+letec_mais <- ler_anexo(x, "xi")
+
 # ler dcc formatada
 dcc <- ler_anexo(x, "ix")
 
@@ -73,7 +85,7 @@ dcc |>
 # obter tabela completa das tarifas aplicadas vigentes
 tarifas <- tarifas_aplicadas(x)
 
-# obter lista com todos os ex-tarifários presentes nos anexos entre iv e x.
+# obter todos os ex-tarifários das listas suportadas, incluindo XI quando presente
 lista_ex <- ex_tarifarios(x)
 
 # consultar vencimentos futuros até o fim do mês corrente
@@ -83,6 +95,39 @@ vencimentos <- fim_vigencia(x)
 vencimentos <- fim_vigencia(x, meses = 1, incluir_hoje = TRUE)
 ```
 
+## Dicionário de colunas e migração para 0.9.0
+
+Consulte o [dicionário das colunas](docs/colunas_tarifas.md), também disponível
+no R com `?colunas_tarifas`. Ele explica as descrições, alíquotas, datas,
+quotas e a sentinela de ausência de prazo individual.
+
+A versão 0.9.0 padroniza os nomes das colunas de forma
+incompatível com seleções e filtros que utilizem os nomes anteriores:
+
+| Nome até 0.8.0 | Nome a partir de 0.9.0 |
+| --- | --- |
+| `descricao_tec` em `ler_anexo(x, "i")` e tarifas | `descricao_ncm` |
+| `descricao` no Anexo II e nas buscas | `descricao_ncm` |
+| `descricao` em `ex_tarifarios()` | `descricao_ex` |
+| `aliquota_aplicada` no Anexo II e `tarifa_ex` nos Ex | `aliquota` |
+| `atos_de_inclusao` no Anexo II | `ato_de_inclusao` |
+| `bit_bk` no Anexo II | `bkbit` |
+| `numero_anexo` e `nome_abreviado_anexo` no catálogo | `anexo` e `nome_anexo`, respectivamente |
+
+Os nomes antigos da tabela deixam de ser retornados. Nas buscas, `descricao_ex`
+fica imediatamente antes de `descricao_ncm`; as demais colunas mantêm sua ordem
+relativa. A data do ato continua sendo uma única coluna `Date`: `data_do_ato_de_inclusao`
+nas listas e saídas derivadas quando aplicável, e `data_do_ato` nas buscas.
+O Anexo XI usa a mesma regra de leitura de datas do Anexo V.
+Veja as demais mudanças no [NEWS.md](NEWS.md).
+
+`descricao_ex` usa apenas o texto da própria lista nas linhas com Ex.
+Sem Ex ou sem descrição na lista, recebe `NA`, sem usar a descrição do Anexo I.
+`descricao` nas listas e em `fim_vigencia()` conserva o nome histórico.
+Quem testou o campo provisório `descricao_medida` deve consultar a migração
+no dicionário: o II usa `descricao_ncm`, as buscas e Ex usam `descricao_ex`,
+e listas e vencimentos usam `descricao`.
+
 ## Outras informações
 
 Os nomes das colunas aliquota, tec, teb e tarifa_aplicada estão em
@@ -90,9 +135,14 @@ porcentagem.
 
 A tarifa_aplicada é obtida a partir da teb e das listas de exceção. As
 listas de exceção têm prioridade sobre a teb somente quando a tarifa da
-NCM foi alterada integralmente pela lista. No caso de uma lista que altera
+NCM foi alterada integralmente pela lista e não está sujeita a quota. No caso de uma lista que altera
 somente parte do código (por meio de destaque), constará
 a teb no resultado da tarifa_aplicada.
+
+A Letec+ segue essas mesmas regras. Términos individuais ausentes continuam
+representados por `9999-12-31`, conforme o leitor existente. Esse valor indica
+ausência de término informado na planilha, não uma garantia de vigência futura;
+não substitui o limite normativo de utilização da lista.
 
 Por sua vez, a teb é formada entre a combinação do anexo ii com o anexo i. O anexo ii
 tem prioridade sobre o anexo i.

@@ -16,16 +16,16 @@ zeros a esquerda como equivalentes.}
 }
 \value{
 Um \code{tibble} com uma linha por ocorrencia encontrada e as colunas
-\code{anexo}, \code{nome_anexo}, \code{ncm}, \code{no_ex}, \code{descricao},
+\code{anexo}, \code{nome_anexo}, \code{ncm}, \code{no_ex}, \code{descricao_ex}, \code{descricao_ncm},
 \code{descricao_tec_concatenada}, \code{bkbit}, \code{aliquota}, \code{quota},
 \code{unidade_quota}, \code{inicio_de_vigencia}, \code{termino_de_vigencia}, \code{ato},
-\code{data_do_ato} e \code{obs}. Quando o ato nao e encontrado, retorna um tibble
+\code{data_do_ato}, \code{obs}. Quando o ato nao e encontrado, retorna um tibble
 vazio com essas colunas.
 }
 \description{
 Consulta um ato nos anexos tarifarios e retorna as ocorrencias encontradas em
 formato padronizado. A busca considera os campos de atos disponiveis nos
-Anexos I, II, IV, V, VI, VIII, IX e X. Entradas numericas buscam o numero do
+Anexos I, II, IV, V, VI, VIII, IX, X e XI (quando presente). Entradas numericas buscam o numero do
 ato com equivalencia de zeros a esquerda, sem buscar dentro do ano do ato.
 Na busca numerica, o ano apos a barra e as datas numericas ou por extenso
 sao ignorados, inclusive em \code{68 / 2024} e \verb{68, de 1 de janeiro de 2024}.
@@ -33,6 +33,19 @@ A busca considera todos os atos informados em cada celula e preserva numeros
 de atos com quatro digitos, como \code{2024/2026}.
 Entradas textuais mistas sao pesquisadas de forma literal, sem diferenciar
 maiusculas e minusculas.
+}
+\details{
+O Anexo XI (Letec+) e incluido quando presente no arquivo.
+
+\code{descricao_ncm} e \code{descricao_tec_concatenada} mantem as descricoes do Anexo I.
+\code{descricao_ex}, imediatamente antes de \code{descricao_ncm}, preserva o texto
+da coluna \code{descricao} da lista somente quando \code{no_ex} indica um Ex,
+inclusive restricoes como "exceto treonina". Sem Ex, recebe \code{NA},
+mesmo quando ha quota ou descricao preenchida na fonte.
+Nos Anexos I e II, ou quando a coluna de origem nao existe, recebe \code{NA}.
+Valores ausentes na origem nao sao preenchidos com a descricao da NCM.
+A coluna \code{data_do_ato} traz a data de inclusao informada pela lista.
+Quando a fonte nao informa uma data interpretavel, retorna \code{NA}.
 }
 \examples{
 \dontrun{

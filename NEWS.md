@@ -1,3 +1,74 @@
+# tarifasimpbr 0.9.0
+
+## Novidades
+
+- Inclui o Anexo XI (Letec+) em `listar_anexos()` e `ler_anexo()`.
+- Integra o XI às consultas por NCM e ato, à listagem de Ex, aos vencimentos
+  e às tarifas aplicadas, usando as mesmas regras de NCM integral, Ex e quota
+  das demais listas de exceção.
+- Acrescenta `descricao_ex` imediatamente antes de `descricao_ncm` nas buscas
+  por NCM e ato. Copia exclusivamente a descrição da lista quando há Ex em
+  `no_ex`, preservando, por exemplo, "Outros, exceto treonina" para
+  2922.50.99 Ex 002. Sem Ex ou sem descrição na lista, retorna `NA`,
+  sem preencher nem concatenar com a descrição do Anexo I. Quota, sozinha,
+  não preenche esse campo.
+- Documenta as colunas em `?colunas_tarifas`, incluindo a migração dos nomes
+  e seus tipos, com link para a documentação no README.
+
+## Mudanças incompatíveis: nomes de colunas
+
+- Unifica a descrição da NCM do Anexo I em `descricao_ncm`: substitui
+  `descricao_tec` na leitura do I e nas tarifas, e `descricao` no II e nas buscas.
+  Na leitura do II, mantém seu texto original; nas buscas, mantém a referência do I.
+  Mantém `descricao_tec_concatenada`, que contém informação hierárquica distinta.
+- Em `ex_tarifarios()`, renomeia `descricao` para `descricao_ex` na mesma
+  posição. Na leitura das listas e em `fim_vigencia()`, mantém `descricao`.
+  Corrige o campo provisório `descricao_medida` das versões intermediárias
+  deste branch: passa a `descricao_ncm` no II, `descricao_ex` nas buscas/Ex
+  e `descricao` nas listas/vencimentos. A ordem das demais colunas é preservada.
+- Unifica `aliquota_aplicada` do II e `tarifa_ex` dos Ex em `aliquota`.
+  Mantém `tec`, `teb` e `tarifa_aplicada`, com significados próprios.
+- No II, padroniza `atos_de_inclusao` para `ato_de_inclusao` e `bit_bk`
+  para `bkbit`, preservando valores e tipos. `resolucoes` no I e `ato` nas
+  buscas mantêm os nomes, pois têm escopo normativo mais amplo.
+- Em `listar_anexos()`, usa `anexo` e `nome_anexo` em lugar de `numero_anexo`
+  e `nome_abreviado_anexo`, como nas buscas. Os nomes anteriores deixam de
+  ser retornados. Veja o dicionário de colunas para migrar seleções e filtros.
+
+## Datas dos atos
+
+- Mantém uma única coluna `Date`: `data_do_ato_de_inclusao` nas listas e
+  saídas derivadas quando aplicável, e `data_do_ato` nas buscas. A leitura
+  individual só devolve a coluna se ela estiver na aba. O XI segue a mesma
+  conversão do V; não são selecionadas datas de células com vários valores.
+
+## Correções e compatibilidade
+
+- A descrição de Ex segue a indicação de `no_ex`: `NA`, vazio e hífen são
+  ausências. Zeros à esquerda são preservados. As planilhas verificadas não
+  têm `0`/`000`; esses valores continuam preenchidos pela regra existente,
+  sem nova validação da numeração ou mudança dos indicadores tarifários.
+
+- Mantém `lista` na última posição de `ler_anexo()`, com ou sem a coluna de data na fonte.
+  Preserva a ordem relativa das colunas anteriores nas saídas públicas,
+  considerando as renomeações deliberadas e a posição de `descricao_ex` nas buscas. As funções derivadas
+  mantêm suas ordens próprias, incluindo a união de colunas em `fim_vigencia()`.
+- Preserva a leitura de planilhas antigas sem XI: as consultas consolidadas
+  só incluem a aba quando presente. A leitura explícita do XI informa erro
+  se a aba não existir ou estiver duplicada.
+- A Letec+ segue a mesma regra de tarifa geral das demais listas: somente
+  medida vigente para NCM integral, sem Ex e sem quota, substitui a TEB/TEC.
+  Ex e quotas continuam identificados separadamente. Metadados das tarifas
+  detalhadas pertencem ao mesmo registro integral que determina a alíquota.
+- Mantém `9999-12-31` como sentinela de ausência de prazo individual conhecido,
+  não como expiração real ou garantia de vigência indefinida. Não preenche
+  os términos individuais ausentes com o limite normativo da Letec+.
+- Rejeita explicitamente `ler_anexo(x, "vii")`, que antes retornava o VIII
+  por aceitar abreviações no argumento. Documenta a ausência de suporte ao
+  VII (antiga Lista Covid), encerrado em 2024 e ausente das planilhas verificadas.
+  Compatibilidade com planilhas sem XI não significa suporte histórico ao VII.
+- Mantém R >= 4.2.0.
+
 # tarifasimpbr 0.8.0
 
 ## Compatibilidade

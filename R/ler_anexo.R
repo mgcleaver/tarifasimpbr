@@ -9,17 +9,18 @@
 #' Use [limpar_cache_tarifas()] para forcar uma nova leitura. O cache nao filtra
 #' vigencias. Para o Anexo I, o processamento e delegado a `ler_anexo1`. Para o
 #' Anexo II, le a aba correspondente e padroniza as colunas `tec` e
-#' `aliquota_aplicada`. Para o Anexo III, localiza duas tabelas de codigos NCM
+#' `aliquota`. Para o Anexo III, localiza duas tabelas de codigos NCM
 #' na mesma aba, empilha os codigos em uma unica coluna e adiciona `regra` e
 #' `obs` conforme a tabela de origem e a marcacao com asterisco. Para os anexos
-#' IV, V, VI, VIII, IX e X, a funcao:
+#' IV, V, VI, VIII, IX, X e XI, a funcao:
 #' \itemize{
 #'   \item identifica uma única aba com base no nome do anexo;
 #'   \item pula linhas de cabecalho conforme o tipo de anexo;
 #'   \item padroniza nomes de colunas com `janitor::clean_names` e a partir de outras regras;
 #'   \item garante a existencia da coluna de termino_de_vigencia e renomeia
 #'     inicio_da_vigencia para inicio_de_vigencia quando for o caso;
-#'   \item formata datas com a funcao auxiliar `formata_datas`;
+#'   \item formata vigencias com a funcao auxiliar `formata_datas`;
+#'   \item formata a data do ato de inclusao, quando presente;
 #'   \item padroniza codigos \code{ncm} e, quando existente, \code{no_ex}
 #' }
 #'
@@ -28,14 +29,15 @@
 #' @param n_anexo String indicando qual anexo deve ser lido. Deve ser
 #'   um dos:
 #'   \code{"i"}, \code{"ii"}, \code{"iii"}, \code{"iv"}, \code{"v"},
-#'   \code{"vi"}, \code{"viii"}, \code{"ix"}, \code{"x"}.
+#'   \code{"vi"}, \code{"viii"}, \code{"ix"}, \code{"x"}, \code{"xi"}.
 #'
 #' @return
 #' Para \code{n_anexo = "i"}, retorna o tibble produzido por `ler_anexo1`.
 #'
 #' Para \code{n_anexo = "ii"}, retorna um tibble com as colunas
-#' \code{ncm}, \code{tec} e \code{aliquota_aplicada}, alem de outras
-#' colunas eventualmente presentes na aba.
+#' \code{ncm}, \code{tec} e \code{aliquota}, alem de outras
+#' colunas eventualmente presentes na aba. A descricao do Anexo II e
+#' retornada como `descricao_ncm`, preservando o texto dessa fonte.
 #'
 #' Para \code{n_anexo = "iii"}, retorna um tibble com as colunas
 #' \code{ncm}, \code{regra} e \code{obs}. Os codigos sao lidos das duas
@@ -45,7 +47,7 @@
 #' tabela.
 #'
 #' Para os anexos \code{"iv"}, \code{"v"}, \code{"vi"}, \code{"viii"},
-#' \code{"ix"} e \code{"x"}, retorna um tibble com, no minimo, as colunas:
+#' \code{"ix"}, \code{"x"} e \code{"xi"}, retorna um tibble com, no minimo, as colunas:
 #' \describe{
 #'   \item{ncm}{Codigo NCM, como texto.}
 #'   \item{no_ex}{Numero do \emph{ex} padronizado com 3 digitos}
@@ -53,13 +55,16 @@
 #'     padronizado, conforme `formata_datas`.}
 #'   \item{termino_de_vigencia}{Data de término de vigência em formato
 #'     padronizado; valores `"-"`, vazios ou ausentes são tratados como
-#'     vigência sem término e preenchidos com \code{"9999-12-31"}.}
-#'   \item{data_do_ato_de_inclusao}{(Quando existente) data do ato de inclusao,
-#'     tambem formatada por `formata_datas`.}
+#'     ausencia de prazo individual conhecido e preenchidos com \code{"9999-12-31"}.}
+#'   \item{data_do_ato_de_inclusao}{Data do ato de inclusao, de classe
+#'     `Date`, quando a coluna existe na planilha. Ausencias e valores nao
+#'     interpretaveis resultam em `NA`. A mesma regra se aplica ao V e ao XI.}
 #'   \item{lista}{(Coluna criada para indicar a presenca de uma NCM nos anexos
 #'   IV (Desabastecimento), V (Letec), VI (Lebitbk), VIII (Concessoes OMC), IX
-#'   (DCC) e X (Automotivo))}
+#'   (DCC), X (Automotivo) e XI (Letec+))}
 #' }
+#' Nas listas, `descricao` conserva o texto e o nome da coluna de origem,
+#' tanto para Ex quanto para codigo integral ou quota.
 #' Outras colunas presentes no anexo original sao mantidas, podendo variar
 #' conforme o tipo de anexo.
 #'
@@ -70,6 +75,13 @@
 #' espaco simples ou fim do nome). A leitura exige exatamente uma aba
 #' correspondente e informa explicitamente quando nenhuma ou mais de uma aba
 #' e encontrada.
+#'
+#' As consultas consolidadas incluem o Anexo XI somente quando a aba existe,
+#' permitindo usar planilhas antigas. A chamada explicita `ler_anexo(x, "xi")`
+#' continua exigindo a presenca de uma unica aba do XI.
+#'
+#' O Anexo VII (antiga Lista Covid) nao e suportado. O argumento `"vii"`
+#' gera erro, impedindo que seja interpretado como abreviacao de `"viii"`.
 #'
 #' Para o Anexo VI, caso exista uma coluna \code{x10}, ela e removida
 #' automaticamente antes do processamento.
@@ -93,9 +105,11 @@
 #'   \item \code{"viii"}: le o Anexo VIII - Concessoes OMC.
 #'   \item \code{"ix"}: le o Anexo IX - DCC.
 #'   \item \code{"x"}: le o Anexo X - Automotivo.
+#'   \item \code{"xi"}: le o Anexo XI - Letec+.
 #' }
 #'
 #' @seealso
+#'   [colunas_tarifas] para o dicionario, formatos aceitos e migracao dos nomes;
 #'   `download_tarifas` para obtencao do arquivo de tarifas,
 #'   `ler_anexo1` para o processamento especifico do Anexo I
 #'   e `formata_datas` para limpeza e padronizacao de datas.
@@ -114,14 +128,21 @@
 #' @export
 ler_anexo <- function(
     x,
-    n_anexo = c("i", "ii", "iii", "iv", "v", "vi", "viii", "ix", "x")
+    n_anexo = c("i", "ii", "iii", "iv", "v", "vi", "viii", "ix", "x", "xi")
 ) {
+
+  if (isTRUE(n_anexo == "vii")) {
+    stop("Anexo VII (Lista Covid) nao e suportado pelo pacote.", call. = FALSE)
+  }
 
   n_anexo <- match.arg(
     n_anexo
   )
 
-  ler_anexo_com_cache(x, n_anexo)
+  # A leitura individual mantem lista no fim, sem reordenar o cache usado
+  # na uniao historica de colunas de fim_vigencia().
+  ler_anexo_com_cache(x, n_anexo) |>
+    dplyr::relocate(dplyr::any_of("lista"), .after = dplyr::last_col())
 }
 
 ler_anexo_sem_cache <- function(x, n_anexo) {
@@ -140,7 +161,7 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
   tem_lista <- 0
 
   # caso a consulta seja para os demais anexos, is_lista = 1
-  if(n_anexo_lower %in% c(" iv ", " v ", " vi ", " viii ", " ix ", " x ")) {
+  if(n_anexo_lower %in% c(" iv ", " v ", " vi ", " viii ", " ix ", " x ", " xi ")) {
     tem_lista <- 1
   }
 
@@ -154,8 +175,8 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
   condicao6 <- FALSE
 
   nome_lista <- listar_anexos() |>
-    dplyr::filter(.data$numero_anexo == n_anexo) |>
-    dplyr::pull(.data$nome_abreviado_anexo)
+    dplyr::filter(.data$anexo == n_anexo) |>
+    dplyr::pull(.data$nome_anexo)
 
   # configuracao da leitura do anexo a partir da aba
   if(stringr::str_detect(n_anexo_lower, " ii ")) {
@@ -171,8 +192,13 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
         janitor::clean_names() |>
         dplyr::rename(
           tec = tec_percent,
-          aliquota_aplicada = aliquota_aplicada_percent
+          aliquota = aliquota_aplicada_percent
         ) |>
+        dplyr::rename(dplyr::any_of(c(
+          descricao_ncm = "descricao",
+          ato_de_inclusao = "atos_de_inclusao",
+          bkbit = "bit_bk"
+        ))) |>
         dplyr::mutate(ncm = stringr::str_replace_all(.data$ncm, "\\.", ""))
     )
   } else if (stringr::str_detect(n_anexo_lower, " iii ")) {
@@ -197,6 +223,9 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
   } else if (stringr::str_detect(n_anexo_lower, " x ")) {
     message("Processando Anexo X - Automotivo...")
     pula_linhas <- obter_linha_cabecalho(x, numero_aba) # 4
+  } else if (stringr::str_detect(n_anexo_lower, " xi ")) {
+    message("Processando Anexo XI - Letec+...")
+    pula_linhas <- obter_linha_cabecalho(x, numero_aba)
   }
 
   anexo <- readxl::read_excel(
@@ -220,12 +249,6 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
   nomes_colunas <- names(anexo)
 
   termino_vigencia <- stringr::str_subset(nomes_colunas, "termino_de_vigencia")
-
-  processa_data_inclusao <- FALSE
-
-  if("data_do_ato_de_inclusao" %in% nomes_colunas) {
-    processa_data_inclusao <- TRUE
-  }
 
   inicio <- stringr::str_subset(nomes_colunas, "inicio_da_vigencia")
 
@@ -306,17 +329,12 @@ ler_anexo_sem_cache <- function(x, n_anexo) {
       dplyr::mutate(lista = nome_lista)
   }
 
-  if(processa_data_inclusao) {
-    return(result |>
-             dplyr::mutate(
-               data_do_ato_de_inclusao = formata_datas(
-                 .data$data_do_ato_de_inclusao)
-               ))
-
+  if ("data_do_ato_de_inclusao" %in% names(result)) {
+    result <- result |>
+      dplyr::mutate(data_do_ato_de_inclusao = formata_datas(.data$data_do_ato_de_inclusao))
   }
 
-  return(result)
-
+  result
 }
 
 localizar_aba_anexo <- function(nome_abas, n_anexo) {

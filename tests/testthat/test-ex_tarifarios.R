@@ -1,5 +1,6 @@
 testthat::test_that("unit: ex_tarifarios filtra linhas com ex e padroniza colunas", {
   testthat::local_mocked_bindings(
+    anexos_excecao_disponiveis = function(x) c("iv", "v", "vi", "viii", "ix", "x"),
     ler_anexo = function(x, n_anexo) {
       if (n_anexo == "iv") {
         return(
@@ -59,9 +60,9 @@ testthat::test_that("unit: ex_tarifarios filtra linhas com ex e padroniza coluna
       c(
         "lista",
         "ncm",
-        "descricao",
+        "descricao_ex",
         "no_ex",
-        "tarifa_ex",
+        "aliquota",
         "quota",
         "unidade_quota",
         "ato_de_inclusao",
@@ -74,14 +75,14 @@ testthat::test_that("unit: ex_tarifarios filtra linhas com ex e padroniza coluna
   )
   testthat::expect_equal(ex_tarifarios$lista, c("Desabastecimento", "Letec"))
   testthat::expect_equal(ex_tarifarios$no_ex, c("001", "007"))
-  testthat::expect_equal(ex_tarifarios$tarifa_ex, c("2", "0"))
+  testthat::expect_equal(ex_tarifarios$aliquota, c("2", "0"))
   testthat::expect_equal(ex_tarifarios$quota, c("100", NA_character_))
   testthat::expect_true(is.na(ex_tarifarios$data_do_ato_de_inclusao[[1]]))
   testthat::expect_equal(ex_tarifarios$obs[[2]], "Observacao")
   testthat::expect_true(is.na(ex_tarifarios$obs[[1]]))
 })
 
-testthat::test_that("integration: ex_tarifarios retorna ex-tarifarios dos anexos IV a X", {
+testthat::test_that("integration: ex_tarifarios retorna ex-tarifarios dos anexos IV a XI", {
   x <- get_tarifas_path()
 
   ex_tarifarios <- ex_tarifarios(x)
@@ -98,10 +99,11 @@ testthat::test_that("integration: ex_tarifarios retorna ex-tarifarios dos anexos
         "Lebitbk",
         "Concessoes OMC",
         "DCC",
-        "Automotivos ACE-14"
+        "Automotivos ACE-14",
+        "Letec+"
       )
     )
   )
-  testthat::expect_true(all(!is.na(ex_tarifarios$tarifa_ex)))
+  testthat::expect_true(all(!is.na(ex_tarifarios$aliquota)))
   testthat::expect_true(all(ex_tarifarios$inicio_de_vigencia <= ex_tarifarios$termino_de_vigencia))
 })

@@ -2,6 +2,13 @@ testthat::test_that("unit: ler_anexo falha para n_anexo invalido", {
   testthat::expect_error(ler_anexo("qualquer_arquivo.xlsx", "foo"))
 })
 
+testthat::test_that("unit: VII nao e interpretado como abreviacao de VIII", {
+  arquivo <- testthat::test_path("fixtures", "anexos-xi.xlsx")
+  testthat::expect_equal(ler_anexo(arquivo, "viii")$lista, "Concessoes OMC")
+  testthat::expect_error(ler_anexo(arquivo, "vii"), "Anexo VII.*nao e suportado")
+  testthat::expect_error(ler_anexo(arquivo, c(anexo = "vii")), "Anexo VII.*nao e suportado")
+})
+
 testthat::test_that("unit: ler_anexo falha quando arquivo nao existe", {
   testthat::expect_error(ler_anexo("arquivo_que_nao_existe.xlsx", "ii"))
 })
@@ -153,7 +160,7 @@ testthat::test_that("unit: ler_anexo ii padroniza nomes e ncm", {
 
   testthat::expect_s3_class(anexo_ii, "tbl_df")
   testthat::expect_gt(nrow(anexo_ii), 0)
-  testthat::expect_true(all(c("ncm", "tec", "aliquota_aplicada") %in% names(anexo_ii)))
+  testthat::expect_true(all(c("ncm", "tec", "aliquota") %in% names(anexo_ii)))
   testthat::expect_false(
     any(c("tec_percent", "aliquota_aplicada_percent") %in% names(anexo_ii))
   )
@@ -221,7 +228,8 @@ testthat::test_that("unit: ler_anexo iii empilha tabelas, limpa ncm e atribui ob
 testthat::test_that("unit: ler_anexo iv aplica regras de padronizacao", {
   testthat::local_mocked_bindings(
     excel_sheets = function(...) c("Anexo IV - Desabastecimento"),
-    read_excel = function(...) {
+    read_excel = function(..., trim_ws = TRUE) {
+      if (!trim_ws) return(tibble::tibble(datas = c("01/01/2025", "02/01/2025")))
       tibble::tibble(
         ncm = c("12.34.56.78", "8765.43.21"),
         no_ex = c("1", "-"),
@@ -240,8 +248,8 @@ testthat::test_that("unit: ler_anexo iv aplica regras de padronizacao", {
   testthat::local_mocked_bindings(
     listar_anexos = function() {
       tibble::tibble(
-        numero_anexo = c("iv"),
-        nome_abreviado_anexo = c("Desabastecimento")
+        anexo = c("iv"),
+        nome_anexo = c("Desabastecimento")
       )
     },
     obter_linha_cabecalho = function(...) 0L,
@@ -284,8 +292,8 @@ testthat::test_that("unit: ler_anexo vi remove coluna x10", {
   testthat::local_mocked_bindings(
     listar_anexos = function() {
       tibble::tibble(
-        numero_anexo = c("vi"),
-        nome_abreviado_anexo = c("Lebitbk")
+        anexo = c("vi"),
+        nome_anexo = c("Lebitbk")
       )
     },
     obter_linha_cabecalho = function(...) 0L,
@@ -340,8 +348,8 @@ testthat::test_that("unit: ler_anexo aceita hifen sem espacos no nome da aba", {
   testthat::local_mocked_bindings(
     listar_anexos = function() {
       tibble::tibble(
-        numero_anexo = "iv",
-        nome_abreviado_anexo = "Desabastecimento"
+        anexo = "iv",
+        nome_anexo = "Desabastecimento"
       )
     },
     obter_linha_cabecalho = function(...) 0L,

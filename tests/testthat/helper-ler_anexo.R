@@ -2,6 +2,12 @@ tarifas_path <- NULL
 tarifas_download_error <- NULL
 
 get_tarifas_path <- function() {
+  arquivo_local <- Sys.getenv("TARIFASIMPBR_TEST_XLSX")
+  if (nzchar(arquivo_local)) {
+    if (!file.exists(arquivo_local)) stop("TARIFASIMPBR_TEST_XLSX nao existe.")
+    return(arquivo_local)
+  }
+
   testthat::skip_on_cran()
   testthat::skip_if_offline()
 
@@ -50,8 +56,8 @@ expect_colunas_anexo_lista <- function(df) {
 
 expect_lista_correta <- function(df, n_anexo) {
   nome_lista_esperado <- listar_anexos() |>
-    dplyr::filter(.data$numero_anexo == n_anexo) |>
-    dplyr::pull(.data$nome_abreviado_anexo)
+    dplyr::filter(.data$anexo == n_anexo) |>
+    dplyr::pull(.data$nome_anexo)
 
   testthat::expect_true(all(df$lista == nome_lista_esperado))
 }

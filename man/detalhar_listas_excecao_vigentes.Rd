@@ -33,7 +33,8 @@ a integralidade da NCM. Permanecem \code{NA} quando nao houver esse registro.
 \description{
 Itera sobre as seguintes listas de excecao tarifaria: desabastecimento
 (\strong{IV}), Letec (\strong{V}), Lebitbk (\strong{VI}), Concessoes OMC
-(\strong{VIII}), DCC (\strong{IX}) e Automotivos ACE-14 (\strong{X}) e produz
+(\strong{VIII}), DCC (\strong{IX}), Automotivos ACE-14 (\strong{X}) e
+Letec+ (\strong{XI}, quando presente no arquivo) e produz
 um resumo contendo todos os codigos NCM vigentes nessas listas com contagem
 de quota e de destaques (Ex), indicador de NCM integral, lista(s) de excecao
 e tarifa aplicada quando uma NCM for incluída integralmente em uma lista sem
@@ -70,7 +71,7 @@ desabastecimento e de concessoes da OMC nao sao incluidos nessas
 listas integralmente, nesses casos de uma NCM fazer parte de mais de uma lista,
 a tarifa aplicada sera, provavelmente, referente a outra lista remanescente;
 \item as colunas \code{inicio_de_vigencia}, \code{termino_de_vigencia},
-\code{ato_de_inclusao} e \code{data_do_ato_de_inclusao}, preenchidas apenas quando
+\code{ato_de_inclusao}, \code{data_do_ato_de_inclusao}, preenchidas apenas quando
 houver alteracao tarifaria vigente para a integralidade da NCM, sem quota
 e sem destaque (Ex). Nos demais casos, inclusive quando houver somente
 ex-tarifarios, essas colunas permanecem \code{NA}.
@@ -88,4 +89,7 @@ resumo_excecoes <- detalhar_listas_excecao_vigentes(x)
 dplyr::glimpse(resumo_excecoes)
 }
 
+}
+\seealso{
+\link{colunas_tarifas} para significado e tipos das colunas.
 }

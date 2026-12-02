@@ -5,7 +5,8 @@
 #' @description
 #' Itera sobre as seguintes listas de excecao tarifaria: desabastecimento
 #' (\strong{IV}), Letec (\strong{V}), Lebitbk (\strong{VI}), Concessoes OMC
-#' (\strong{VIII}), DCC (\strong{IX}) e Automotivos ACE-14 (\strong{X}) e produz
+#' (\strong{VIII}), DCC (\strong{IX}), Automotivos ACE-14 (\strong{X}) e
+#' Letec+ (\strong{XI}, quando presente no arquivo) e produz
 #' um resumo contendo todos os codigos NCM vigentes nessas listas com contagem
 #' de quota e de destaques (Ex), indicador de NCM integral, lista(s) de excecao
 #' e tarifa aplicada quando uma NCM for incluída integralmente em uma lista sem
@@ -41,7 +42,7 @@
 #'   listas integralmente, nesses casos de uma NCM fazer parte de mais de uma lista,
 #'   a tarifa aplicada sera, provavelmente, referente a outra lista remanescente;
 #' * as colunas `inicio_de_vigencia`, `termino_de_vigencia`,
-#'   `ato_de_inclusao` e `data_do_ato_de_inclusao`, preenchidas apenas quando
+#'   `ato_de_inclusao`, `data_do_ato_de_inclusao`, preenchidas apenas quando
 #'   houver alteracao tarifaria vigente para a integralidade da NCM, sem quota
 #'   e sem destaque (Ex). Nos demais casos, inclusive quando houver somente
 #'   ex-tarifarios, essas colunas permanecem `NA`.
@@ -69,6 +70,8 @@
 #'   `data_do_ato_de_inclusao`: metadados do registro que altera a tarifa para
 #'   a integralidade da NCM. Permanecem `NA` quando nao houver esse registro.
 #'
+#' @seealso [colunas_tarifas] para significado e tipos das colunas.
+#'
 #' @examples
 #' \dontrun{
 #' # Exemplo de uso:
@@ -79,7 +82,7 @@
 #'
 #' @export
 detalhar_listas_excecao_vigentes <- function(x) {
-  anexos <- c("iv", "v", "vi", "viii", "ix", "x")
+  anexos <- anexos_excecao_disponiveis(x)
 
   listas_detalhadas_vigentes <- purrr::map(
     anexos,

@@ -28,7 +28,7 @@ Sem correspondências, retorna uma tabela vazia com as mesmas colunas,
 sem aviso.
 }
 \description{
-Retorna os registros dos Anexos IV, V, VI, VIII, IX e X cujo
+Retorna os registros dos Anexos IV, V, VI, VIII, IX, X e XI (quando presente) cujo
 \code{termino_de_vigencia} está no intervalo entre a data da consulta e o fim
 do mês indicado por \code{meses}.
 }
@@ -36,12 +36,12 @@ do mês indicado por \code{meses}.
 A data de referência é obtida uma única vez com \code{Sys.Date()}. O último dia
 do intervalo é sempre incluído. Não há filtro por \code{inicio_de_vigencia}:
 registros que ainda vão começar a vigorar também podem ser retornados.
-Términos ausentes e a data \code{9999-12-31}, usada para vigência aberta, são
+Términos ausentes e a data \code{9999-12-31}, sentinela de prazo individual nao informado, são
 excluídos.
 
 A função reutiliza a leitura e o cache de \code{\link[=ler_anexo]{ler_anexo()}}. Cada anexo é
 filtrado antes da consolidação, reduzindo o volume intermediário em memória.
-Na primeira consulta, as seis abas ainda precisam ser lidas por completo.
+Na primeira consulta, as abas das listas ainda precisam ser lidas por completo.
 }
 \examples{
 \dontrun{
@@ -56,5 +56,5 @@ fim_vigencia(x, meses = 1, incluir_hoje = TRUE)
 
 }
 \seealso{
-\code{\link[=tarifas_futuras]{tarifas_futuras()}}, \code{\link[=tarifas_vigentes]{tarifas_vigentes()}}
+\link{colunas_tarifas}, \code{\link[=tarifas_futuras]{tarifas_futuras()}}, \code{\link[=tarifas_vigentes]{tarifas_vigentes()}}
 }

@@ -2,7 +2,7 @@
 #' as tarifas aplicadas
 #'
 #' @description
-#' Combina as informações dos anexos I, II, IV, V, VI, VIII, IX, X para calcular
+#' Combina as informações dos anexos I, II, IV, V, VI, VIII, IX, X e XI (quando presente) para calcular
 #'  a \emph{tarifa aplicada} por código NCM. Opcionalmente,
 #' pode retornar um resultado detalhado por NCM com contagem de quota e de
 #' destaque (Ex), além de indicar se a NCM se encontra integralmente em uma lista
@@ -14,7 +14,7 @@
 #' 1. Lê o anexo I por meio de [ler_anexo()] com `n_anexo = "i"`,
 #'    removendo a coluna `resolucoes`;
 #' 2. Lê o anexo II por meio de [ler_anexo()] com `n_anexo = "ii"`,
-#'    obtendo a Tarifa Externa Brasileira (`aliquota_aplicada`)
+#'    obtendo a Tarifa Externa Brasileira (`aliquota` no Anexo II)
 #'    como coluna numérica `teb`;
 #' 3. Processa os demais anexos de exceção por meio de
 #'    [detalhar_listas_excecao_vigentes()], obtendo, entre outros, a coluna
@@ -53,7 +53,7 @@
 #' @return Um `tibble` (ou `data.frame`) com, no mínimo, as colunas:
 #'
 #' * `ncm`: código NCM;
-#' * `descricao_tec`: descrição da NCM (descrição no nível de oito dígitos)
+#' * `descricao_ncm`: descrição da NCM (descrição no nível de oito dígitos)
 #' * `descricao_tec_concatenada`: descrição da NCM a partir da posição;
 #' * `bkbit`: indica se a NCM é grafada como bem de capital/bem de informática
 #' * `lista`: lista de exceção associada a uma NCM (quando aplicável);
@@ -71,7 +71,7 @@
 #'   conforme descrito em [detalhar_listas_excecao_vigentes()].
 #'
 #' @seealso
-#' [ler_anexo()], [detalhar_listas_excecao_vigentes()],
+#' [colunas_tarifas], [ler_anexo()], [detalhar_listas_excecao_vigentes()],
 #' [tarifas_vigentes()].
 #'
 #' @examples
@@ -96,9 +96,9 @@ tarifas_aplicadas <- function(x, detalhar = FALSE) {
     )
 
   anexoii <- ler_anexo(x, "ii") |>
-    dplyr::transmute(.data$ncm, teb = as.numeric(.data$aliquota_aplicada))
+    dplyr::transmute(.data$ncm, teb = as.numeric(.data$aliquota))
 
-  message("Processando anexos IV, V, VI, VIII, IX, X...")
+  message("Processando anexos de listas de excecao...")
   listas_excecao <- detalhar_listas_excecao_vigentes(x)
 
   base <- anexoi |>
